@@ -40,7 +40,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var address: EditText
     private lateinit var status: TextView
-    private lateinit var progress: ProgressBar
+    private lateinit var pageProgress: android.widget.ProgressBar
     private var incognito = false
     private val tabs = mutableListOf<WebView>()
     private var currentTab = 0
@@ -116,12 +116,12 @@ class MainActivity : Activity() {
         bar.addView(makeButton("GO") { navigate(address.text.toString()) })
         root.addView(bar)
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        pageProgress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progress = 0
+            pageProgress = 0
             visibility = View.GONE
         }
-        root.addView(progress, LinearLayout.LayoutParams(-1, 3))
+        root.addView(pageProgress, LinearLayout.LayoutParams(-1, 3))
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -212,8 +212,8 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · загрузка…" else "Загрузка…"
-                    progress.visibility = View.VISIBLE
-                    progress.progress = 0
+                    pageProgress.visibility = View.VISIBLE
+                    pageProgress.pageProgress = 0
                 }
             }
 
@@ -221,7 +221,7 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · история не сохраняется" else "Страница загружена"
-                    progress.visibility = View.GONE
+                    pageProgress.visibility = View.GONE
                     if (!incognito && url != null && url.startsWith("http")) addHistory(url)
                     if (url?.startsWith(homeUrl) == true) {
                         val action = searchBase().substringBefore("?")
@@ -235,7 +235,7 @@ class MainActivity : Activity() {
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
                 if (view === web && request?.isForMainFrame == true) {
-                    progress.visibility = View.GONE
+                    pageProgress.visibility = View.GONE
                     status.text = "Не удалось загрузить страницу. Проверь интернет и попробуй обновить."
                 }
             }
@@ -280,8 +280,8 @@ class MainActivity : Activity() {
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (view === web) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    pageProgress.pageProgress = newProgress
+                    pageProgress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -463,6 +463,4 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         val names = engines.keys.toTypedArray()
-        val current = prefs.getString("searchEngine", "Google") ?: "Google"
-        val selected = names.indexOf(current).coerceAtLeast(0)
-        val 
+        val current = prefs.getString("searchEngine", "Google") ?: "Googl
