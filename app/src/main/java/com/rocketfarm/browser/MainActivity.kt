@@ -40,7 +40,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var address: EditText
     private lateinit var status: TextView
-    private lateinit var pageProgress: android.widget.ProgressBar
+    private lateinit var progress: ProgressBar
     private var incognito = false
     private val tabs = mutableListOf<WebView>()
     private var currentTab = 0
@@ -116,12 +116,12 @@ class MainActivity : Activity() {
         bar.addView(makeButton("GO") { navigate(address.text.toString()) })
         root.addView(bar)
 
-        pageProgress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            pageProgress = 0
+            progress = 0
             visibility = View.GONE
         }
-        root.addView(pageProgress, LinearLayout.LayoutParams(-1, 3))
+        root.addView(progress, LinearLayout.LayoutParams(-1, 3))
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -212,8 +212,8 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · загрузка…" else "Загрузка…"
-                    pageProgress.visibility = View.VISIBLE
-                    pageProgress.pageProgress = 0
+                    progress.visibility = View.VISIBLE
+                    progress.progress = 0
                 }
             }
 
@@ -221,7 +221,7 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · история не сохраняется" else "Страница загружена"
-                    pageProgress.visibility = View.GONE
+                    progress.visibility = View.GONE
                     if (!incognito && url != null && url.startsWith("http")) addHistory(url)
                     if (url?.startsWith(homeUrl) == true) {
                         val action = searchBase().substringBefore("?")
@@ -235,7 +235,7 @@ class MainActivity : Activity() {
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
                 if (view === web && request?.isForMainFrame == true) {
-                    pageProgress.visibility = View.GONE
+                    progress.visibility = View.GONE
                     status.text = "Не удалось загрузить страницу. Проверь интернет и попробуй обновить."
                 }
             }
@@ -280,8 +280,8 @@ class MainActivity : Activity() {
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (view === web) {
-                    pageProgress.pageProgress = newProgress
-                    pageProgress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    progress.progress = newProgress
+                    progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -462,85 +462,72 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val names = engines.keys.toTypedArray()
+        val engineNames = engines.keys.toTypedArray()
         val current = prefs.getString("searchEngine", "Google") ?: "Google"
-                        val selectedIndex = engineNames.indexOf(selectedEngine).coerceAtLeast(0)
-                        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                            .setTitle("Поисковая система")
-                            .setSingleChoiceItems(engineNames, selectedIndex) { choiceDialog, index ->
-                                prefs.edit().putString("searchEngine", engineNames[index]).apply()
-                                Toast.makeText(this, "Поиск: ${engineNames[index]}", Toast.LENGTH_SHORT).show()
-                                choiceDialog.dismiss()
-                            }
-                            .setNegativeButton("Отмена", null)
-                            .show()
-                    }
-                    1 -> {
-                        val sizes = arrayOf("80%", "90%", "100%", "110%", "120%", "130%", "150%")
-                        val values = intArrayOf(80, 90, 100, 110, 120, 130, 150)
-                        val currentZoom = prefs.getInt("textZoom", 100)
-                        val selectedZoom = values.indexOf(currentZoom).coerceAtLeast(2)
-                        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                            .setTitle("Размер текста")
-                            .setSingleChoiceItems(sizes, selectedZoom) { choiceDialog, index ->
-                                prefs.edit().putInt("textZoom", values[index]).apply()
-                                tabs.forEach { it.settings.textZoom = values[index] }
-                                choiceDialog.dismiss()
-                            }
-                            .setNegativeButton("Отмена", null)
-                            .show()
-                    }
-                    2 -> {
-                        tabs.forEach { it.clearCache(true) }
-                        Toast.makeText(this, "Кэш очищен", Toast.LENGTH_SHORT).show()
-                    }
-                    3 -> {
-                        history.clear()
-                        saveStringList("history", history)
-                        tabs.forEach { it.clearHistory() }
-                        Toast.makeText(this, "История очищена", Toast.LENGTH_SHORT).show()
-                    }
-                }
+        val selectedEngine = engineNames.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+            .setTitle("Поисковая система")
+            .setSingleChoiceItems(engineNames, selectedEngine) { dialog, which ->
+                prefs.edit().putString("searchEngine", engineNames[which]).apply()
+                status.text = "Поиск: ${engineNames[which]}"
+                dialog.dismiss()
             }
-            .setNegativeButton("Закрыть", null)
-            .create()
-        dialog.show()
+            .setNeutralButton("Масштаб текста") { _, _ -> showTextZoom() }
+            .setNegativeButton("Готово", null)
+            .show()
+    }
+
+    private fun showTextZoom() {
+        val values = arrayOf("80%", "90%", "100%", "110%", "125%", "150%")
+        val nums = intArrayOf(80, 90, 100, 110, 125, 150)
+        val current = prefs.getInt("textZoom", 100)
+        val selected = nums.indexOf(current).coerceAtLeast(2)
+        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+            .setTitle("Масштаб текста")
+            .setSingleChoiceItems(values, selected) { dialog, which ->
+                prefs.edit().putInt("textZoom", nums[which]).apply()
+                tabs.forEach { it.settings.textZoom = nums[which] }
+                dialog.dismiss()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun translatePage() {
-        val currentUrl = web.url
-        if (currentUrl.isNullOrBlank() || !currentUrl.startsWith("http")) {
-            Toast.makeText(this, "Сначала открой сайт", Toast.LENGTH_SHORT).show()
+        val url = web.url ?: return
+        if (!url.startsWith("http")) {
+            Toast.makeText(this, "Эту страницу перевести нельзя", Toast.LENGTH_SHORT).show()
             return
         }
-        web.loadUrl("https://translate.google.com/translate?sl=auto&tl=ru&u=${Uri.encode(currentUrl)}")
+        val target = "https://translate.google.com/translate?sl=auto&tl=ru&u=${Uri.encode(url)}"
+        web.loadUrl(target)
+        status.text = "Перевод страницы…"
     }
 
     private fun toggleIncognito() {
         incognito = !incognito
-        tabs.forEach { tab ->
-            tab.settings.cacheMode = if (incognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
-            tab.settings.saveFormData = !incognito
-            if (incognito) {
-                tab.clearHistory()
-                tab.clearCache(true)
-            }
-        }
         if (incognito) {
+            try {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+            } catch (_: Exception) { }
+            tabs.forEach {
+                it.clearHistory()
+                it.clearCache(true)
+                it.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+                it.settings.saveFormData = false
+            }
             history.clear()
             saveStringList("history", history)
-            CookieManager.getInstance().removeAllCookies(null)
-            CookieManager.getInstance().flush()
-            status.text = "Приватный режим включён"
+            Toast.makeText(this, "Приватный режим включён", Toast.LENGTH_SHORT).show()
         } else {
-            status.text = "Приватный режим выключен"
+            tabs.forEach {
+                it.settings.cacheMode = WebSettings.LOAD_DEFAULT
+                it.settings.saveFormData = true
+            }
+            Toast.makeText(this, "Приватный режим выключен", Toast.LENGTH_SHORT).show()
         }
         updateTabStatus()
-        Toast.makeText(
-            this,
-            if (incognito) "Приватный режим включён" else "Приватный режим выключен",
-            Toast.LENGTH_SHORT
-        ).show()
     }
 
     private fun openDownloads() {
@@ -552,22 +539,24 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
-        tabs.forEach { it.onPause() }
         super.onPause()
+        tabs.forEach { it.onPause() }
     }
 
     override fun onResume() {
         super.onResume()
-        if (tabs.isNotEmpty()) web.onResume()
+        tabs.forEach { it.onResume() }
     }
 
     override fun onDestroy() {
+        super.onDestroy()
         tabs.forEach {
-            (it.parent as? ViewGroup)?.removeView(it)
-            it.stopLoading()
-            it.destroy()
+            try {
+                it.stopLoading()
+                it.loadUrl("about:blank")
+                it.destroy()
+            } catch (_: Exception) { }
         }
         tabs.clear()
-        super.onDestroy()
     }
 }
