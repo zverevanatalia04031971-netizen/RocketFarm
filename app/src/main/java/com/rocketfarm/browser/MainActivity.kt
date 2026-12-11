@@ -65,7 +65,7 @@ class MainActivity : Activity() {
             hint = "Поиск или адрес сайта"
             setHintTextColor(Color.LTGRAY); setTextColor(Color.WHITE)
             textSize = 15f
-            myTextView.maxLines = 1
+            maxLines = 1
             imeOptions = EditorInfo.IME_ACTION_GO
             setBackgroundColor(Color.TRANSPARENT)
             setSelectAllOnFocus(false)
