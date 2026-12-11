@@ -463,4 +463,111 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         val names = engines.keys.toTypedArray()
-        val current = prefs.getString("searchEngine", "Google") ?: "Googl
+        val current = prefs.getString("searchEngine", "Google") ?: "Google"
+                        val selectedIndex = engineNames.indexOf(selectedEngine).coerceAtLeast(0)
+                        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                            .setTitle("Поисковая система")
+                            .setSingleChoiceItems(engineNames, selectedIndex) { choiceDialog, index ->
+                                prefs.edit().putString("searchEngine", engineNames[index]).apply()
+                                Toast.makeText(this, "Поиск: ${engineNames[index]}", Toast.LENGTH_SHORT).show()
+                                choiceDialog.dismiss()
+                            }
+                            .setNegativeButton("Отмена", null)
+                            .show()
+                    }
+                    1 -> {
+                        val sizes = arrayOf("80%", "90%", "100%", "110%", "120%", "130%", "150%")
+                        val values = intArrayOf(80, 90, 100, 110, 120, 130, 150)
+                        val currentZoom = prefs.getInt("textZoom", 100)
+                        val selectedZoom = values.indexOf(currentZoom).coerceAtLeast(2)
+                        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                            .setTitle("Размер текста")
+                            .setSingleChoiceItems(sizes, selectedZoom) { choiceDialog, index ->
+                                prefs.edit().putInt("textZoom", values[index]).apply()
+                                tabs.forEach { it.settings.textZoom = values[index] }
+                                choiceDialog.dismiss()
+                            }
+                            .setNegativeButton("Отмена", null)
+                            .show()
+                    }
+                    2 -> {
+                        tabs.forEach { it.clearCache(true) }
+                        Toast.makeText(this, "Кэш очищен", Toast.LENGTH_SHORT).show()
+                    }
+                    3 -> {
+                        history.clear()
+                        saveStringList("history", history)
+                        tabs.forEach { it.clearHistory() }
+                        Toast.makeText(this, "История очищена", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Закрыть", null)
+            .create()
+        dialog.show()
+    }
+
+    private fun translatePage() {
+        val currentUrl = web.url
+        if (currentUrl.isNullOrBlank() || !currentUrl.startsWith("http")) {
+            Toast.makeText(this, "Сначала открой сайт", Toast.LENGTH_SHORT).show()
+            return
+        }
+        web.loadUrl("https://translate.google.com/translate?sl=auto&tl=ru&u=${Uri.encode(currentUrl)}")
+    }
+
+    private fun toggleIncognito() {
+        incognito = !incognito
+        tabs.forEach { tab ->
+            tab.settings.cacheMode = if (incognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+            tab.settings.saveFormData = !incognito
+            if (incognito) {
+                tab.clearHistory()
+                tab.clearCache(true)
+            }
+        }
+        if (incognito) {
+            history.clear()
+            saveStringList("history", history)
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            status.text = "Приватный режим включён"
+        } else {
+            status.text = "Приватный режим выключен"
+        }
+        updateTabStatus()
+        Toast.makeText(
+            this,
+            if (incognito) "Приватный режим включён" else "Приватный режим выключен",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun openDownloads() {
+        try {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть загрузки", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onPause() {
+        tabs.forEach { it.onPause() }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (tabs.isNotEmpty()) web.onResume()
+    }
+
+    override fun onDestroy() {
+        tabs.forEach {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.stopLoading()
+            it.destroy()
+        }
+        tabs.clear()
+        super.onDestroy()
+    }
+}
