@@ -12,8 +12,8 @@ android {
         applicationId = "com.rocketfarm.browser"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     compileOptions {
@@ -24,4 +24,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.13.0")
+    implementation("androidx.core:core-ktx:1.16.0")
 }
