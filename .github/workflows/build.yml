@@ -21,9 +21,11 @@ jobs:
           gradle-version: '8.9'
 
       - uses: android-actions/setup-android@v3
-
+      
       - name: Install Android SDK
-        run: yes | sdkmanager --licenses
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build APK
         run: gradle assembleDebug
