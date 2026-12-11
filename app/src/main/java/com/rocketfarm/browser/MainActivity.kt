@@ -64,7 +64,8 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "Поиск или адрес сайта"
             setHintTextColor(Color.LTGRAY); setTextColor(Color.WHITE)
-            textSize = 15f; singleLine = true
+            textSize = 15f
+            singleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
             setBackgroundColor(Color.TRANSPARENT)
             setSelectAllOnFocus(false)
