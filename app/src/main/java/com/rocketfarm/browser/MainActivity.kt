@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             textSize = 15f
             maxLines = 1
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_GO
             setSelectAllOnFocus(false)
@@ -267,8 +267,8 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · загрузка…" else "Загрузка…"
-                    progress.visibility = View.VISIBLE
-                    progress.progress = 0
+                    progress.setVisibility(View.VISIBLE)
+                    progress.setProgress(0)
                 }
             }
 
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
                 if (view === web) {
                     address.setText(url ?: "")
                     status.text = if (incognito) "Приватный режим · история не сохраняется" else (view.title?.takeIf { it.isNotBlank() }?.take(34) ?: "Страница загружена")
-                    progress.visibility = View.GONE
+                    progress.setVisibility(View.GONE)
                     if (!incognito && url != null && url.startsWith("http")) addHistory(url)
                     if (url?.startsWith(homeUrl) == true) {
                         val action = searchBase().substringBefore("?")
@@ -290,7 +290,7 @@ class MainActivity : Activity() {
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
                 if (view === web && request?.isForMainFrame == true) {
-                    progress.visibility = View.GONE
+                    progress.setVisibility(View.GONE)
                     status.text = "Не удалось загрузить страницу. Проверь интернет и попробуй обновить."
                 }
             }
@@ -356,8 +356,8 @@ class MainActivity : Activity() {
 
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (view === web) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    progress.setProgress(newProgress)
+                    progress.setVisibility(if (newProgress in 1..99) View.VISIBLE else View.GONE)
                 }
             }
         }
@@ -783,24 +783,6 @@ class MainActivity : Activity() {
     }
 
     private fun findOnPage() {
-        val field = EditText(this).apply {
-            hint = "Текст для поиска"
-            setSingleLine(true)
-            setTextColor(Color.WHITE)
-        }
-        AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-            .setTitle("Найти на странице")
-            .setView(field)
-            .setPositiveButton("Найти") { _, _ ->
-                val query = field.text.toString().trim()
-                if (query.isNotEmpty()) web.findAllAsync(query)
-            }
-            .setNeutralButton("Сбросить") { _, _ -> web.clearMatches() }
-            .setNegativeButton("Отмена", null)
-            .show()
-    }
-
-    private fun copyCurrentUrl() {
         val url = web.url ?: return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Ссылка", url))
