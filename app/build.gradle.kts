@@ -12,8 +12,8 @@ android {
         applicationId = "com.rocketfarm.browser"
         minSdk = 23
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 14
+        versionName = "2.3"
     }
 
     compileOptions {
